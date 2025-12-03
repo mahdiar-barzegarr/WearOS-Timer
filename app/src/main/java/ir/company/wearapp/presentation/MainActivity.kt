@@ -1,15 +1,18 @@
 package ir.company.wearapp.presentation
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,11 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -38,22 +41,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
 
-                var timeTitle by remember {
-                    mutableIntStateOf(10)
+                var timerValue by remember {
+                    mutableIntStateOf(15)
+                }
+
+                var timeLeft by remember {
+                    mutableIntStateOf(timerValue)
                 }
 
                 var isRunning by remember {
                     mutableStateOf(false)
                 }
 
+                var showDialog by remember {
+                    mutableStateOf(false)
+                }
+
                 LaunchedEffect(isRunning) {
-                    while (isRunning && timeTitle >= 0) {
+                    while (isRunning && timeLeft > 0) {
                         delay(1000)
-                        timeTitle--
+                        timeLeft--
                     }
-                    if (timeTitle == 0) {
+
+                    if (isRunning && timeLeft == 0) {
                         isRunning = false
-                        timeTitle = 10
+                        showDialog = true
+                        timeLeft = timerValue
                     }
                 }
                 Box(
@@ -61,25 +74,76 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(MaterialTheme.colors.background),
                     contentAlignment = Alignment.Center
-                ) {
-                    Column (
+                )
+                {
+                    Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
-                    ){
+                    ) {
                         Text(
-                            "$timeTitle",
+                            "$timeLeft",
                             style = MaterialTheme.typography.display2,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(12.dp))
-                        Button({
-                            isRunning = !isRunning
-                        }) {
-                            Text(if (isRunning) "Stop" else "Start")
+                        Row {
+
+                            Button(
+                                onClick = {
+                                    isRunning = !isRunning
+                                },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Text(if (isRunning) "Stop" else "Start", fontSize = 12.sp)
+                            }
+
+                            Button(
+                                onClick = {
+                                    isRunning = false
+                                    timeLeft = timerValue
+                                },
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Text("Reset", fontSize = 12.sp)
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+
+
                         }
+                        Row {
+                            Button(
+                                onClick = {
+                                    if (!isRunning && timerValue > 1) {
+                                        timerValue--
+                                        timeLeft = timerValue
+                                    }
+                                },
+                                modifier = Modifier.size(35.dp)
+                            ) {
+                                Text("-")
+                            }
+
+                            Button(
+                                onClick = {
+                                    if (!isRunning) {
+                                        timerValue++
+                                        timeLeft = timerValue
+                                    }
+                                },
+                                modifier = Modifier.size(35.dp)
+
+                            ) {
+                                Text("+")
+                            }
+                        }
+
                     }
                 }
+
+                if (showDialog)
+                    Toast.makeText(this, "End Timer", Toast.LENGTH_SHORT).show()
             }
         }
     }
